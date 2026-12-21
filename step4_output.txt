@@ -1,0 +1,121 @@
++--------+----------+-----+--------+------+
+|district|       day|trips| revenue|avg_km|
++--------+----------+-----+--------+------+
+| rayon_1|2026-01-01| 3250|20990.05| 4.976|
+| rayon_1|2026-01-02| 3281|21305.97| 5.006|
+| rayon_1|2026-01-03| 3242|20924.35| 4.995|
+| rayon_1|2026-01-04| 3240|21196.02| 5.054|
+| rayon_1|2026-01-05| 3307|21407.86|   5.0|
+| rayon_1|2026-01-06| 3230|20823.23| 4.946|
+| rayon_1|2026-01-07| 3287|21385.02| 5.061|
+| rayon_1|2026-01-08| 3340|21224.73| 4.831|
+| rayon_1|2026-01-09| 3241|20788.14| 4.909|
+| rayon_1|2026-01-10| 3365|22047.54| 5.046|
++--------+----------+-----+--------+------+
+only showing top 10 rows
+
+Netice setir sayi: 1008
+SQL ile uygun setir: 1008
+=== BROADCAST PLAN ===
+== Physical Plan ==
+AdaptiveSparkPlan (12)
++- HashAggregate (11)
+   +- Exchange (10)
+      +- HashAggregate (9)
+         +- Project (8)
+            +- BroadcastHashJoin Inner BuildRight (7)
+               :- Project (3)
+               :  +- Filter (2)
+               :     +- Scan parquet  (1)
+               +- BroadcastExchange (6)
+                  +- Filter (5)
+                     +- Scan csv  (4)
+
+
+(1) Scan parquet 
+Output [6]: [trip_id#0L, pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4, payment#5]
+Batched: true
+Location: InMemoryFileIndex [file:/C:/Users/user/de-w5/trips_202601223]
+PushedFilters: [IsNotNull(fare), IsNotNull(distance_km), GreaterThan(fare,0.0), GreaterThan(distance_km,0.0), IsNotNull(pickup_zone)]
+ReadSchema: struct<trip_id:bigint,pickup_ts:timestamp_ntz,pickup_zone:bigint,distance_km:double,fare:double,payment:string>
+
+(2) Filter
+Input [6]: [trip_id#0L, pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4, payment#5]
+Condition : (((((isnotnull(fare#4) AND isnotnull(distance_km#3)) AND atleastnnonnulls(6, trip_id#0L, pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4, payment#5)) AND (fare#4 > 0.0)) AND (distance_km#3 > 0.0)) AND isnotnull(pickup_zone#2L))
+
+(3) Project
+Output [4]: [pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4]
+Input [6]: [trip_id#0L, pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4, payment#5]
+
+(4) Scan csv 
+Output [2]: [zone_id#43, district#44]
+Batched: false
+Location: InMemoryFileIndex [file:/C:/Users/user/de-w5/zones_202601223.csv]
+PushedFilters: [IsNotNull(zone_id)]
+ReadSchema: struct<zone_id:int,district:string>
+
+(5) Filter
+Input [2]: [zone_id#43, district#44]
+Condition : isnotnull(zone_id#43)
+
+(6) BroadcastExchange
+Input [2]: [zone_id#43, district#44]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=1037]
+
+(7) BroadcastHashJoin
+Left keys [1]: [pickup_zone#2L]
+Right keys [1]: [cast(zone_id#43 as bigint)]
+Join type: Inner
+Join condition: None
+
+(8) Project
+Output [4]: [distance_km#3, fare#4, district#44, cast(pickup_ts#1 as date) AS _groupingexpression#198]
+Input [6]: [pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4, zone_id#43, district#44]
+
+(9) HashAggregate
+Input [4]: [distance_km#3, fare#4, district#44, _groupingexpression#198]
+Keys [2]: [district#44, _groupingexpression#198]
+Functions [3]: [partial_count(1), partial_sum(fare#4), partial_avg(distance_km#3)]
+Aggregate Attributes [4]: [count#100L, sum#101, sum#102, count#103L]
+Results [6]: [district#44, _groupingexpression#198, count#104L, sum#105, sum#106, count#107L]
+
+(10) Exchange
+Input [6]: [district#44, _groupingexpression#198, count#104L, sum#105, sum#106, count#107L]
+Arguments: hashpartitioning(district#44, _groupingexpression#198, 200), ENSURE_REQUIREMENTS, [plan_id=1042]
+
+(11) HashAggregate
+Input [6]: [district#44, _groupingexpression#198, count#104L, sum#105, sum#106, count#107L]
+Keys [2]: [district#44, _groupingexpression#198]
+Functions [3]: [count(1), sum(fare#4), avg(distance_km#3)]
+Aggregate Attributes [3]: [count(1)#73L, sum(fare#4)#75, avg(distance_km#3)#77]
+Results [5]: [district#44, _groupingexpression#198 AS day#64, count(1)#73L AS trips#74L, round(sum(fare#4)#75, 2) AS revenue#76, round(avg(distance_km#3)#77, 3) AS avg_km#78]
+
+(12) AdaptiveSparkPlan
+Output [5]: [district#44, day#64, trips#74L, revenue#76, avg_km#78]
+Arguments: isFinalPlan=false
+
+
+step4 broadcast olcmeler: [2.12, 2.06, 2.5] median: 2.12
+=== BROADCAST-SIZ PLAN ===
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[district#44, _groupingexpression#286], functions=[count(1), sum(fare#4), avg(distance_km#3)])
+   +- Exchange hashpartitioning(district#44, _groupingexpression#286, 200), ENSURE_REQUIREMENTS, [plan_id=1529]
+      +- HashAggregate(keys=[district#44, _groupingexpression#286], functions=[partial_count(1), partial_sum(fare#4), partial_avg(distance_km#3)])
+         +- Project [distance_km#3, fare#4, district#44, cast(pickup_ts#1 as date) AS _groupingexpression#286]
+            +- SortMergeJoin [pickup_zone#2L], [cast(zone_id#43 as bigint)], Inner
+               :- Sort [pickup_zone#2L ASC NULLS FIRST], false, 0
+               :  +- Exchange hashpartitioning(pickup_zone#2L, 200), ENSURE_REQUIREMENTS, [plan_id=1521]
+               :     +- Project [pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4]
+               :        +- Filter (((((isnotnull(fare#4) AND isnotnull(distance_km#3)) AND atleastnnonnulls(6, trip_id#0L, pickup_ts#1, pickup_zone#2L, distance_km#3, fare#4, payment#5)) AND (fare#4 > 0.0)) AND (distance_km#3 > 0.0)) AND isnotnull(pickup_zone#2L))
+               :           +- FileScan parquet [trip_id#0L,pickup_ts#1,pickup_zone#2L,distance_km#3,fare#4,payment#5] Batched: true, DataFilters: [isnotnull(fare#4), isnotnull(distance_km#3), atleastnnonnulls(6, trip_id#0L, pickup_ts#1, pickup..., Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/C:/Users/user/de-w5/trips_202601223], PartitionFilters: [], PushedFilters: [IsNotNull(fare), IsNotNull(distance_km), GreaterThan(fare,0.0), GreaterThan(distance_km,0.0), Is..., ReadSchema: struct<trip_id:bigint,pickup_ts:timestamp_ntz,pickup_zone:bigint,distance_km:double,fare:double,p...
+               +- Sort [cast(zone_id#43 as bigint) ASC NULLS FIRST], false, 0
+                  +- Exchange hashpartitioning(cast(zone_id#43 as bigint), 200), ENSURE_REQUIREMENTS, [plan_id=1522]
+                     +- Filter isnotnull(zone_id#43)
+                        +- FileScan csv [zone_id#43,district#44] Batched: false, DataFilters: [isnotnull(zone_id#43)], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/C:/Users/user/de-w5/zones_202601223.csv], PartitionFilters: [], PushedFilters: [IsNotNull(zone_id)], ReadSchema: struct<zone_id:int,district:string>
+
+
+step4 no broadcast olcmeler: [7.24, 6.0, 4.83] median: 6.0
+Enter basinSUCCESS: The process with PID 10880 (child process of PID 16564) has been terminated.
+SUCCESS: The process with PID 16564 (child process of PID 7724) has been terminated.
+SUCCESS: The process with PID 7724 (child process of PID 11320) has been terminated.
