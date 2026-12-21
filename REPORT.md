@@ -46,3 +46,7 @@ explain("formatted"), setJobDescription, spark_partition_id, DuckDB müqayisəsi
 
 ## Spark UI (skew, saltsiz)
 200 task: median 32 ms, max 0.8 s; en boyuk task 2 187 921 setir oxuyub (screenshots/skew_plain.png).
+
+## Ne oyrendim
+- spark_partition_id: skew-u vaxtla yanasi setir sayi ile de gormek olur.
+- setJobDescription: Spark UI-da hansi job-un hansi addima aid oldugu derhal bilinir.
