@@ -20,26 +20,29 @@ açar üzrə repartition edildi.
 
 | Variant | Ən böyük 3 partition (sətir) | Median (s) |
 |---|---|---|
-| Saltsız | [2187921, 72908, 72755] | 3.14 |
-| Salting (16) | [154799, 154693, 154627] | 1.96 |
+| Saltsız | [2187921, 72908, 72755] | 1.38 |
+| Salting (16) | [154799, 154693, 154627] | 4.47 |
 
 İki mərhələli aqreqasiya eyni nəticəni verdi: 143/143 zona.
 
 ## 5. Performans (AQE söndürülüb, hər ölçmə 3 dəfə, median)
 | Sınaq | Vaxt (s) |
 |---|---|
-| shuffle.partitions=200 | 1.0 |
-| shuffle.partitions=8 | 0.62 |
-| 2 aqreqasiya, cache yox | 0.62 |
-| 2 aqreqasiya, cache var | 0.28 |
-| cache-i doldurmaq | 2.29 |
+| shuffle.partitions=200 | 1.13 |
+| shuffle.partitions=8 | 0.74 |
+| 2 aqreqasiya, cache yox | 0.75 |
+| 2 aqreqasiya, cache var | 0.85 |
+| cache-i doldurmaq | 4.06 |
 
 ## 6. Data lake
 Gün üzrə partition: 84 qovluq, 84 Parquet faylı.
 Bir günlük sorğunun planı: `PartitionFilters: [isnotnull(day#1788), (day#1788 = 2026-02-10)], PushedFilters: [], ReadSchema: struct<district:string,trips:bigint,revenue:double,avg_km:double>`
 
-Eyni zona aqreqasiyası: DuckDB 0.05 s, Spark 0.3 s.
+Eyni zona aqreqasiyası: DuckDB 0.09 s, Spark 0.9 s.
 Nəticə: bu həcm üçün DuckDB kifayət edərdi.
 
 ## İstifadə etdiyim məsləhətlər
 explain("formatted"), setJobDescription, spark_partition_id, DuckDB müqayisəsi.
+
+## Spark UI (skew, saltsiz)
+200 task: median 32 ms, max 0.8 s; en boyuk task 2 187 921 setir oxuyub (screenshots/skew_plain.png).
